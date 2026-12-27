@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="pt-PT"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b57e3" media="(prefers-color-scheme:light)">
+<meta name="theme-color" content="#0c3fa6" media="(prefers-color-scheme:dark)">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Investimento">
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
+<title>Investimento</title>
+<meta name="claude:search" content="Simulador de poupança em português, pensado para o telemóvel, com duas opções: Certificados de Aforro (Série F) e PPR (Plano Poupança Reforma). A pessoa escreve quanto investe e o prazo e vê em grande, num campo azul, o total a receber, com juros, impostos, prémio de permanência ou benefício fiscal no IRS. Um menu flutuante em baixo dá acesso aos simuladores e a duas carteiras, Aforro e PPR, onde a pessoa regista subscrições, entregas e resgates e vê o valor de hoje, com gráficos de evolução, ganhos e perdas e proporção de crescimento. Também conhecido como calculadora de investimento.">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0b0f1a);--ink:light-dark(#10131c,#f2f4fa);--soft:light-dark(#5a6072,#a5adc2);--line:light-dark(#dfe2ea,#2a3146);--field:light-dark(#0b57e3,#0c3fa6);--blue:light-dark(#0b57e3,#8db4ff);--box:light-dark(#f1f3f8,#171d2d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html{height:100%;overflow:hidden;background:var(--bg)}
+body{margin:0;position:fixed;inset:0;display:flex;flex-direction:column;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,"Segoe UI",sans-serif;overflow-x:clip}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.in{max-width:640px;margin:auto;padding-left:max(20px,env(safe-area-inset-left,0px));padding-right:max(20px,env(safe-area-inset-right,0px))}
+h2{font-size:18px;margin:0 0 8px}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+header{position:relative;flex:none;z-index:2;background:var(--field);color:#fff;padding-block:calc(14px + env(safe-area-inset-top,0px)) 16px}
+@media(max-height:480px){body{display:block;overflow-y:auto}}
+header :focus-visible{outline-color:#fff}
+html,body,main{overscroll-behavior-y:none}
+#drop{position:absolute;top:calc(100% - 1px);left:50%;margin-left:-60px;overflow:visible;pointer-events:none;visibility:hidden}
+#drop path{fill:var(--field)}
+#drop circle{fill:none;stroke:#fff;stroke-width:2.5;stroke-linecap:round;stroke-dasharray:28 44;opacity:0;transform-box:fill-box;transform-origin:center}
+#drop.on{visibility:visible}
+#drop.spin circle{opacity:1;animation:volta .8s linear infinite}
+main.snap{transition:transform .35s cubic-bezier(.3,1.3,.5,1)}
+@keyframes volta{to{transform:rotate(360deg)}}
+h1{font-size:17px;font-weight:600;margin:0 0 10px}
+#eq{font-size:19px;margin:0;overflow-wrap:anywhere}
+#eq,#rate,#res{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#res{--h:clamp(28px,14vw,68px);display:block;height:calc(var(--h)*1.15);line-height:calc(var(--h)*1.15);font-size:clamp(16px,var(--fs,14vw),68px);font-weight:700;letter-spacing:-.02em;margin:4px 0 6px;font-variant-numeric:tabular-nums}
+.foot{display:flex;align-items:center;justify-content:space-between;gap:12px;height:28px}
+#rate{margin:0;font-size:15px}
+</style>
+<header><div class="in">
+<h1>Investimento</h1>
+<div aria-live="polite"><p id="eq"></p><output id="res"></output></div>
+<div class="foot"><p id="rate" class="pc-rate"></p></div>
+</div>
+<svg id="drop" width="120" height="110" viewBox="0 0 120 110" aria-hidden="true"><path/><circle cx="60" cy="0" r="7"/></svg>
+</header>
+
+<style>
+main{flex:1;min-height:0;overflow-y:auto;padding:20px max(20px,env(safe-area-inset-right,0px),calc(50% - 300px)) calc(112px + env(safe-area-inset-bottom,0px)) max(20px,env(safe-area-inset-left,0px),calc(50% - 300px))}
+@media(max-height:480px){main{overflow:visible}}
+main h2.t{margin:22px 0 14px}
+#tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;padding:4px;border-radius:14px;background:var(--box)}
+#tabs button{min-height:46px;border:0;border-radius:10px;background:none;font-weight:600}
+#tabs [aria-pressed=true]{background:var(--field);color:#fff}
+#ppr .gap{margin-top:14px}
+#ppr .note{margin:14px 0 0;font-size:14px;color:var(--soft)}
+#afo .two{margin-top:14px}
+#apb{display:flex;align-items:center;gap:6px;width:100%;min-height:52px;padding:0 14px;border:0;border-radius:12px;background:var(--box);text-align:start}
+#apb span:first-child{flex:1;font-weight:600}
+#apt,#apb svg{flex:none;color:var(--blue);font-size:15px}
+#apb svg{transition:transform .2s}
+#apb[aria-expanded=true] svg{transform:rotate(180deg)}
+#apr{margin-top:4px}
+#apr small{display:block;font-size:14px;color:var(--soft)}
+#apr .off{opacity:.5}
+#afo .note{margin:10px 0 0;font-size:14px;color:var(--soft)}
+#afo .lab{display:block;font-size:14px;color:var(--soft);margin-bottom:4px}
+#aft{display:flex;align-items:center;height:52px;font-size:24px;font-weight:600;font-variant-numeric:tabular-nums}
+.fin{margin-top:28px}
+.fin p{display:flex;justify-content:space-between;gap:14px;margin:0;padding:12px 0;border-bottom:1px solid var(--line)}
+.fin b{flex:none;font-size:18px;text-align:end;font-variant-numeric:tabular-nums;white-space:nowrap}
+.pc-rate{font-size:18px!important;font-weight:600}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:14px}
+label{display:block;font-size:14px;color:var(--soft);margin-bottom:4px}
+input,select{width:100%;height:52px;border:1px solid var(--line);border-radius:12px;background:var(--box);padding:0 14px}
+.fld{display:flex;align-items:center;flex:1;height:52px;border:1px solid var(--line);border-radius:12px;background:var(--box)}
+.fld input{flex:1;height:50px;border:0;background:none;outline:0;font-size:24px;font-weight:600}
+.fld span{flex:none;padding-right:14px;color:var(--soft);font-size:18px;font-weight:600}
+.fld:focus-within{outline:3px solid var(--blue);outline-offset:2px}
+#msg,#pmsg{color:light-dark(#b3261e,#ff9c94);margin:8px 0 0}
+</style>
+<main>
+<div id="sim">
+<div id="tabs" role="group" aria-label="Tipo de investimento"><button id="tafo" type="button" data-t="afo">Aforro</button><button id="tppr" type="button" data-t="ppr">PPR</button></div>
+<section id="afo">
+<h2 class="t">Certificados de Aforro</h2>
+<label for="afv">Valor a investir</label><div class="fld"><input id="afv" type="text" inputmode="numeric" autocomplete="off" enterkeyhint="done" aria-describedby="afs"><span id="afs">€</span></div>
+<p id="msg" role="alert" hidden></p>
+<div class="two">
+<div><label for="afq">Prazo</label><select id="afq"></select></div>
+<div><span class="lab" id="aftl">Taxa base (bruta)</span><output id="aft" aria-labelledby="aftl"></output></div>
+</div>
+<p class="note" id="afn"></p>
+<div class="fin"><h2>Resumo</h2><p><span>Juros da taxa base</span><b id="a5"></b></p><p><span>Prémio de permanência</span><b id="a6"></b></p><p><span>Total de juros brutos</span><b id="a1"></b></p><p><span>IRS (28%)</span><b id="a2"></b></p><p><span>Juros líquidos</span><b id="a3"></b></p><p><span>Rendimento líquido por ano</span><b id="a4"></b></p></div>
+<div class="fin"><button id="apb" type="button" aria-expanded="false" aria-controls="apr"><span>Prémio de permanência</span><span id="apt"></span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button><div id="apr" hidden></div></div>
+<p class="note">Estimativa para a Série F, com a taxa base sempre igual e o prémio de permanência incluído. Depois de subscreveres, a taxa é revista de três em três meses.</p>
+</section>
+<section id="ppr" hidden>
+<h2 class="t">Plano Poupança Reforma</h2>
+<label for="pv">Valor inicial</label><div class="fld"><input id="pv" type="text" inputmode="numeric" autocomplete="off" enterkeyhint="done" aria-describedby="pvs"><span id="pvs">€</span></div>
+<div class="two">
+<div><label for="pr">Reforço por mês</label><div class="fld"><input id="pr" type="text" inputmode="numeric" autocomplete="off" enterkeyhint="done" aria-describedby="prs"><span id="prs">€</span></div></div>
+<div><label for="pj">Rendimento por ano</label><div class="fld"><input id="pj" type="text" inputmode="numeric" autocomplete="off" enterkeyhint="done" aria-describedby="pjs pjn"><span id="pjs">%</span></div></div>
+</div>
+<p class="note" id="pjn">O rendimento é uma hipótese tua, já sem comissões. Um PPR pode render menos ou até perder valor.</p>
+<div class="two">
+<div><label for="pq">Prazo</label><select id="pq"></select></div>
+<div><label for="pi">Idade a 1 de janeiro</label><select id="pi"></select></div>
+</div>
+<label class="gap" for="pc">Quando levantas</label><select id="pc"><option value="1">Nas condições da lei</option><option value="0">Fora das condições da lei</option></select>
+<label class="gap" for="pb">Deduzir o PPR no IRS</label><select id="pb"><option value="1">Sim</option><option value="0">Não</option></select>
+<p id="pmsg" role="alert" hidden></p>
+<p class="note" id="pcn"></p>
+<div class="fin"><h2>Resumo</h2><p><span>Total investido</span><b id="p1"></b></p><p><span>Rendimento bruto</span><b id="p2"></b></p><p><span id="p3l"></span><b id="p3"></b></p><p id="p4r"><span>Devolução do benefício, com penalização</span><b id="p4"></b></p><p><span>Recebes no fim</span><b id="p5"></b></p></div>
+<div class="fin" id="pben"><h2>Benefício no IRS</h2><p><span>No primeiro ano</span><b id="p6"></b></p><p><span>Em todo o prazo</span><b id="p7"></b></p><p><span>Ganho total com o benefício</span><b id="p8"></b></p></div>
+<p class="note">Estimativa com as regras fiscais de 2026. O benefício é 20% do que investes em cada ano, até 400 € (menos de 35 anos), 350 € (35 a 50) ou 300 € (mais de 50). Pode ser menor, conforme o teu IRS e o teto das deduções, e não conta depois da reforma.</p>
+</section>
+</div>
+<section id="gafo" class="cart" hidden></section>
+<section id="gppr" class="cart" hidden></section>
+<form id="form" autocomplete="off" novalidate hidden></form>
+</main>
+
+<style>
+.bt{width:100%;min-height:52px;border:0;border-radius:12px;background:var(--field);color:#fff;font-weight:600}
+.bt.alt{background:var(--box);color:var(--blue)}
+.bt:disabled{opacity:.5}
+.cart .note,#form .note{margin:14px 0 0;font-size:14px;color:var(--soft)}
+.cart .aviso,#ferr{margin:14px 0 0;color:light-dark(#b3261e,#ff9c94)}
+.cart .fin small{display:block;font-size:14px;color:var(--soft)}
+.cart details{border-bottom:1px solid var(--line)}
+.cart summary{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:64px;padding:8px 0;cursor:pointer;list-style:none}
+.cart summary::-webkit-details-marker{display:none}
+.cart summary>span{flex:1;font-weight:600;overflow-wrap:anywhere}
+.cart summary small{display:block;font-size:14px;font-weight:400;color:var(--soft)}
+.cart summary b{flex:none;font-size:18px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.cart summary svg{flex:none;color:var(--blue);transition:transform .2s}
+.cart details[open] summary svg{transform:rotate(180deg)}
+.cart .det{padding:0 14px 14px;margin-bottom:14px;border-radius:12px;background:var(--box)}
+.cart .det p{display:flex;justify-content:space-between;gap:14px;margin:0;padding:10px 0;border-bottom:1px solid var(--line);font-size:15px}
+.cart .det b{flex:none;max-width:60%;text-align:end;font-variant-numeric:tabular-nums}
+.cart .det h3{margin:18px 0 0;font-size:15px}
+.cart .det .x{min-width:44px;min-height:32px;padding:0;border:0;background:none;color:var(--blue);font-size:14px;font-weight:600}
+.cart{--gain:light-dark(#0b57e3,#4f83f5);--loss:light-dark(#c8372d,#e0584d);--mute:light-dark(#7a8194,#8d96ae)}
+.gr{margin-top:28px}
+.gr svg.pl{display:block;width:100%;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.gr svg.pl text{fill:var(--soft);font-size:13px;font-variant-numeric:tabular-nums}
+.gr .ler{min-height:46px;margin:0 0 6px;font-size:15px;font-variant-numeric:tabular-nums}
+.gr .ler small{display:block;font-size:14px;color:var(--soft)}
+.cart .leg{display:flex;flex-wrap:wrap;gap:4px 16px;margin:6px 0 0;font-size:14px;color:var(--soft)}
+.leg i,.par i{display:inline-block;width:12px;height:12px;margin-right:6px;border-radius:3px;vertical-align:-1px}
+.leg i.l{height:0;border-top:2px dashed var(--mute);border-radius:0;vertical-align:4px;width:16px}
+.pbar{display:flex;gap:2px;height:28px}
+.par .pbar i{height:28px;margin:0;flex:none;min-width:3px;border-radius:4px}
+.par p{display:flex;justify-content:space-between;gap:14px;margin:0;padding:10px 0;border-bottom:1px solid var(--line)}
+.par b{flex:none;font-variant-numeric:tabular-nums}
+.cres h3{margin:20px 0 4px;font-size:16px}
+.cres div{padding:8px 0}
+.cres p{display:flex;justify-content:space-between;gap:14px;margin:0 0 6px;font-size:15px}
+.cres p span{overflow-wrap:anywhere}
+.cres p b{flex:none;font-variant-numeric:tabular-nums}
+.cres .eixo{position:relative;height:10px;padding:0;border-radius:4px;background:var(--box)}
+.cres .eixo i{position:absolute;top:0;bottom:0;min-width:3px;border-radius:4px}
+.cart table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+.cart th,.cart td{padding:8px 0 8px 6px;text-align:end;border-bottom:1px solid var(--line);font-weight:400}
+.cart th:first-child{padding-left:0;text-align:start}.cart thead th{color:var(--soft)}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.acts button{flex:1 1 auto;min-height:44px;padding:0 14px;border:0;border-radius:10px;background:var(--bg);color:var(--blue);font-weight:600}
+#form>div{margin-bottom:14px}
+#form input[type=date]{display:block;-webkit-appearance:none;appearance:none;text-align:start;line-height:50px}
+#form input::-webkit-date-and-time-value{text-align:start}
+#ferr{margin:0 0 14px}
+.cart .scroll{overflow-x:auto}
+.frm #eq,.frm .foot,.frm #menu{display:none}
+#menu{position:fixed;z-index:3;left:50%;bottom:max(14px,env(safe-area-inset-bottom,0px));transform:translateX(-50%);width:min(400px,calc(100% - 32px));display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:6px;border-radius:26px;background:light-dark(#fffffff0,#1d2438f0);box-shadow:0 6px 24px #0003,0 0 0 1px var(--line);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+#menu button{display:grid;justify-items:center;align-content:center;gap:2px;min-height:54px;padding:4px 0;border:0;border-radius:20px;background:none;color:var(--soft);font-size:13px;font-weight:600;line-height:1.2}
+#menu svg{pointer-events:none}
+#menu [aria-current]{background:var(--box);color:var(--blue)}
+.kb #menu{display:none}
+</style>
+<nav id="menu" aria-label="Menu principal">
+<button id="nsim" type="button" data-g="sim"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3h10a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2ZM9 7h6M9 12h.01M12 12h.01M15 12h.01M9 16h.01M12 16h.01M15 16h.01"/></svg>Simuladores</button>
+<button id="nafo" type="button" data-g="afo"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 20h18M6 16v-4M12 16V8M18 16V4"/></svg>Aforro</button>
+<button id="nppr" type="button" data-g="ppr"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v1M3 12a9 9 0 0 1 18 0ZM12 12v7a2 2 0 0 0 4 0"/></svg>PPR</button>
+</nav>
+
+<script src="app.js"></script></body></html>
