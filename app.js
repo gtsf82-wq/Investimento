@@ -341,7 +341,7 @@ function cartAf(){
   const chip=(id,n,on)=>`<button type="button" data-ct="${esc(id)}" aria-pressed="${on}">${n}</button>`;
   let h=`<div class="chips" role="group" aria-label="Carteiras">${C.length>1?chip('todas','Todas',!sel):''}${C.map(c=>chip(c.id,esc(c.n),c.id===sel?.id)).join('')}<button type="button" data-a="nc">+ Nova carteira</button></div>`;
   h+=topo('ca','Registar subscrição');
-  if(sel)h+=`<div class="acts leve"><button type="button" data-a="rn" data-id="${esc(sel.id)}">Mudar o nome da carteira</button>${sel.id!==BASE&&!L.length?`<button type="button" data-a="apagar" data-id="${esc(sel.id)}">${aApagar===sel.id?'Confirmar: apagar':'Apagar carteira'}</button>`:''}</div>`;
+  if(sel&&sel.id!==BASE&&!L.length)h+=`<div class="acts leve"><button type="button" data-a="apagar" data-id="${esc(sel.id)}">${aApagar===sel.id?'Confirmar: apagar':'Apagar carteira'}</button></div>`;
   if(!sel&&T.length)h+=`<div class="fin"><h2>Carteiras</h2>${C.map(c=>{const X=T.filter(d=>d.ct===c.id);return linha(`${esc(c.n)}<small>${plural(X.length,'subscrição','subscrições')}</small>`,eu(soma(X,d=>d.c.v)))}).join('')}</div>`;
   if(!L.length)h+=T.length?'<p class="note">Esta carteira ainda não tem subscrições. Regista uma nova, ou passa para aqui uma que já tenhas com “Mudar de carteira”.</p>':'<p class="note">Regista cada subscrição de Certificados de Aforro com a data e as unidades. A app calcula o valor de hoje com as taxas do IGCP, o prémio de permanência e o IRS.</p>';
   else{
@@ -438,7 +438,7 @@ const lerNome=(n,id)=>{
   const t=n.trim().slice(0,30);
   return!t?['Escreve o nome da carteira.']:t.toLowerCase()==='todas'||carteiras().some(c=>c.id!==id&&c.n.toLowerCase()===t.toLowerCase())?['Já existe uma carteira com esse nome.']:['',t]};
 const FORMS={
-  nc:{nome:'Nova carteira',ini:()=>({n:''}),campos:[{k:'n',l:'Nome da carteira',t:'txt'}],nota:()=>'Por exemplo: Reforma, Casa ou o nome de um filho. Podes mudar o nome quando quiseres.',
+  nc:{nome:'Nova carteira',ini:()=>({n:''}),campos:[{k:'n',l:'Nome da carteira',t:'txt'}],nota:()=>'Por exemplo: Reforma, Casa ou o nome de um filho. Para mudares o nome mais tarde, mantém o dedo em cima da carteira.',
     ok(d){const[e,n]=lerNome(d.n);return e||[novo(),{k:'cart',n,o:Date.now()}]}},
   rn:{nome:'Mudar o nome',ini:x=>({n:x.n}),campos:[{k:'n',l:'Nome da carteira',t:'txt'}],nota:()=>'As subscrições desta carteira não mudam.',
     ok(d,x,id){const[e,n]=lerNome(d.n,id);if(e)return e;x.n=n;return[id,x]}},
@@ -522,6 +522,16 @@ $('form').onsubmit=async e=>{
     else{abertos.add('sec-li-'+S.pag);if(f.id)abertos.add(f.id);if(x[1].k==='ca'&&S.ct!=='todas')S.ct=x[1].c||BASE}
     S.f=null;page.scrollTop=0;draw()}
   else if($('fok')){$('fok').disabled=false;erro(falha)}};
+// Pressão longa numa carteira (ou botão direito, ou F2) abre a mudança de nome.
+{
+  let t=0,x=0,y=0;
+  const z=$('gafo'),larga=()=>clearTimeout(t),qual=e=>{const i=e.target.closest?.('[data-ct]')?.dataset.ct;return i&&i!=='todas'?i:''};
+  const abre=i=>{larga();navigator.vibrate?.(12);abrirForm('rn',i)};
+  z.addEventListener('pointerdown',e=>{larga();const i=qual(e);if(i&&e.isPrimary&&!e.button){x=e.clientX;y=e.clientY;t=setTimeout(()=>abre(i),500)}});
+  z.addEventListener('pointermove',e=>{if(Math.hypot(e.clientX-x,e.clientY-y)>10)larga()});
+  for(const n of['pointerup','pointercancel','pointerleave'])z.addEventListener(n,larga);
+  z.addEventListener('contextmenu',e=>{const i=qual(e);if(i){e.preventDefault();abre(i)}});
+  z.addEventListener('keydown',e=>{const i=e.key==='F2'&&qual(e);if(i)abre(i)})}
 const accao=async e=>{
   const ch=e.target.closest('[data-ct]');
   if(ch){S.ct=ch.dataset.ct;aApagar='';return draw()}
