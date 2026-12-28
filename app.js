@@ -514,7 +514,14 @@ const openPr=o=>{$('apr').hidden=!o;$('apb').setAttribute('aria-expanded',o);$('
 openPr(false);
 $('apb').onclick=()=>openPr($('apr').hidden);
 $('afq').onchange=e=>{S.q=+e.target.value;draw()};
-$('menu').onclick=e=>{const g=e.target.closest('button')?.dataset.g;if(g){S.pag=g;aApagar='';page.scrollTop=0;draw()}};
+$('menu').onclick=e=>{const b=e.target.closest('button'),g=b?.dataset.g;if(g){if(e.detail)b.blur();$('menu').classList.remove('fora');S.pag=g;aApagar='';page.scrollTop=0;draw()}};
+// O menu esconde-se ao deslizar para baixo e volta ao deslizar para cima; o efeito elástico do iPhone não conta.
+let ultimo=0;
+document.addEventListener('scroll',e=>{
+  const x=e.target;if(x!==page&&x!==document.body)return;
+  const y=Math.max(0,Math.min(x.scrollTop,x.scrollHeight-x.clientHeight));
+  if(y>8&&Math.abs(y-ultimo)<8)return;
+  $('menu').classList.toggle('fora',y>8&&y>ultimo);ultimo=y},{capture:true,passive:true});
 $('tabs').onclick=e=>{const t=e.target.dataset.t;if(t){S.tab=t;page.scrollTop=0;draw()}};
 $('pq').innerHTML=Array.from({length:40},(_,i)=>`<option value="${i+1}">${i?i+1+' anos':'1 ano'}</option>`).join('');
 $('pi').innerHTML=Array.from({length:63},(_,i)=>`<option value="${i+18}">${i+18} anos</option>`).join('');
