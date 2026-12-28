@@ -255,7 +255,7 @@ const graficos=(id,marcos,f,prop,itens,nota='')=>{
   if(i>0&&v>0){
     const T=Math.max(i,v),A=g<0?v:i,p=Math.abs(g)/T*100;
     o+=`<div class="gr par"><h2>Proporção de crescimento</h2><div class="pbar" aria-hidden="true"><i style="flex:1 1 0;background:var(--mute)"></i>${g?`<i style="width:${p}%;background:${cor(g)}"></i>`:''}</div>`
-      +`<p><span><i style="background:var(--mute)"></i>${g<0?'Valor que resta':'Dinheiro investido'}</span><b>${eu(A)} · ${pc(100-p,1)}</b></p><p><span><i style="background:${cor(g)}"></i>${g<0?'Perda':'Crescimento'}</span><b>${eu(Math.abs(g))} · ${pc(p,1)}</b></p></div>`}
+      +`<p><span><i style="background:var(--mute)"></i>${g<0?'Valor que resta':'Investido'}</span><b>${eu(A)} · ${pc(100-p,1)}</b></p><p><span><i style="background:${cor(g)}"></i>${g<0?'Perda':'Crescimento'}</span><b>${eu(Math.abs(g))} · ${pc(p,1)}</b></p></div>`}
   if(itens.length>1){
     const X=itens.sort((a,b)=>b.p-a.p),hi=Math.max(0,...X.map(x=>x.p)),lo=Math.min(0,...X.map(x=>x.p)),w=hi-lo||1;
     o+=`<div class="gr cres"><h3 style="margin-top:0">Crescimento de cada investimento</h3>${X.map(x=>`<div><p><span>${x.n}</span><b>${sp(x.p)}</b></p><div class="eixo" aria-hidden="true"><i style="left:${(Math.min(0,x.p)-lo)/w*100}%;width:${Math.abs(x.p)/w*100}%;background:${cor(x.p)}"></i></div></div>`).join('')}</div>`}
@@ -277,7 +277,7 @@ const desenhar=()=>{
     s1.setAttribute('viewBox',`0 0 ${W} ${H}`);
     s1.innerHTML=E.t.map(t=>`<line x1="${L}" x2="${W}" y1="${y(t)}" y2="${y(t)}" stroke="var(--line)"/><text x="${L-6}" y="${y(t)+4}" text-anchor="end">${E.f(t)}</text>`).join('')+f
       +`<path d="${cam('i')}" fill="none" stroke="var(--mute)" stroke-width="2" stroke-dasharray="5 4"/><path d="${cam('v')}" fill="none" stroke="var(--gain)" stroke-width="2" stroke-linejoin="round"/>`
-      +`<text x="${L}" y="${H-4}">${P[0].t.slice(5,7)}/${P[0].t.slice(0,4)}</text><text x="${W}" y="${H-4}" text-anchor="end">Hoje</text><line id="c1" y1="10" y2="${H-26}" stroke="var(--soft)"/><circle id="gp" r="5" fill="var(--gain)" stroke="var(--bg)" stroke-width="2"/>`;
+      +`<text x="${L}" y="${H-4}">${P[0].t.slice(5,7)}/${P[0].t.slice(0,4)}</text><text x="${W}" y="${H-4}" text-anchor="end">Hoje</text><line id="c1" y1="10" y2="${H-26}" stroke="var(--soft)"/><circle id="gp" r="5" fill="var(--gain)" stroke="var(--graf)" stroke-width="2"/>`;
     const ver=k=>{
       const p=P[k],X=x(p),g=ct(p.g);$('c1').setAttribute('x1',X);$('c1').setAttribute('x2',X);$('gp').setAttribute('cx',X);$('gp').setAttribute('cy',y(p.v));
       $('ler1').innerHTML=`<b>${eu(p.v)}</b> · ${g<0?'Perda':'Ganho'}: ${sg(g)}<small>${k===P.length-1?'Hoje':dia(p.t)} · Investido: ${eu(p.i)}</small>`};
