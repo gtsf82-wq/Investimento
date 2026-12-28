@@ -551,7 +551,7 @@ if(vv){
     const e=document.activeElement;
     if(small.matches||!e?.matches?.('input[type=text]'))return;
     const b=e.getBoundingClientRect(),m=page.getBoundingClientRect();
-    if(b.top<m.top+8||b.bottom>m.bottom-8)page.scrollTop+=b.top-m.top-34};
+    if(b.top<m.top+36||b.bottom>m.bottom-8)page.scrollTop+=b.top-m.top-62};
   vv.addEventListener('resize',reveal);
   vv.addEventListener('scroll',fit);
   document.addEventListener('focusin',()=>setTimeout(reveal,400));
