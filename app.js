@@ -525,6 +525,9 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden){draw();re
 window.addEventListener('online',refreshAf);
 
 // Com o teclado aberto, a app ocupa só a parte visível do ecrã. Nada aqui corre ao escrever, para o ecrã não saltar.
+// O cabeçalho é transparente e o conteúdo passa por baixo: a página precisa de saber a altura dele.
+const cab=document.querySelector('header'),medir=()=>page.style.setProperty('--hh',cab.offsetHeight+'px');
+medir();new ResizeObserver(medir).observe(cab);
 const vv=window.visualViewport,small=matchMedia('(max-height:480px)');
 if(vv){
   const fit=()=>{
@@ -538,8 +541,8 @@ if(vv){
     fit();
     const e=document.activeElement;
     if(small.matches||!e?.matches?.('input[type=text]'))return;
-    const b=e.getBoundingClientRect(),m=page.getBoundingClientRect();
-    if(b.top<m.top+8||b.bottom>m.bottom-8)page.scrollTop+=b.top-m.top-34};
+    const b=e.getBoundingClientRect(),m=page.getBoundingClientRect(),t=cab.getBoundingClientRect().bottom;
+    if(b.top<t+8||b.bottom>m.bottom-8)page.scrollTop+=b.top-t-34};
   vv.addEventListener('resize',reveal);
   vv.addEventListener('scroll',fit);
   document.addEventListener('focusin',()=>setTimeout(reveal,400));
