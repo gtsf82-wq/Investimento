@@ -468,14 +468,19 @@ function montar(){
   $('form').innerHTML=f.campos.map(c=>`<div id="l_${c.k}"><label for="${id(c.k)}">${c.l}</label>${
     c.t==='sel'?`<select id="${id(c.k)}">${c.o.map(o=>`<option value="${o[0]}">${o[1]}</option>`).join('')}</select>`
     :c.t==='num'?`<div class="fld"><input id="${id(c.k)}" type="text" inputmode="numeric" autocomplete="off" enterkeyhint="done">${c.u?`<span>${c.u}</span>`:''}</div>`
-    :c.t==='data'?`<input id="${id(c.k)}" type="date" max="${hoje()}">`:`<input id="${id(c.k)}" type="text" maxlength="60" autocomplete="off" enterkeyhint="done">`}</div>`).join('')
+    :c.t==='data'?`<div class="fld data"><b id="${id(c.k)}_v" aria-hidden="true"></b><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2ZM3 10h18M8 3v4M16 3v4"/></svg><input id="${id(c.k)}" type="date" max="${hoje()}"></div>`:`<input id="${id(c.k)}" type="text" maxlength="60" autocomplete="off" enterkeyhint="done">`}</div>`).join('')
     +'<p id="ferr" role="alert" hidden></p><button class="bt" id="fok" type="submit">Guardar</button><button class="bt alt" id="fno" type="button" style="margin-top:10px">Cancelar</button><p class="note" id="fnota"></p>';
   for(const c of f.campos){
     const e=$(id(c.k));
     if(c.t==='num'){
       const mostra=()=>{e.value=nf({minimumFractionDigits:c.d,maximumFractionDigits:c.d}).format(N(S.d[c.k]))};
       cash(id(c.k),{set:v=>S.d[c.k]=v,leave:mostra,dec:()=>c.d});mostra()}
-    else{e.value=S.d[c.k];e.oninput=e.onchange=()=>{S.d[c.k]=e.value;visiveis()}}}
+    else{
+      // A data nativa segue a língua do aparelho; por cima mostra-se sempre dia/mês/ano.
+      const ver=()=>{if(c.t==='data')$(id(c.k)+'_v').textContent=e.value?dia(e.value):'dd/mm/aaaa'};
+      e.value=S.d[c.k];ver();
+      e.oninput=e.onchange=()=>{S.d[c.k]=e.value;ver();visiveis()};
+      if(c.t==='data')e.onclick=()=>{if(matchMedia('(pointer:fine)').matches)try{e.showPicker()}catch{}}}}
   $('fno').onclick=()=>{S.f=null;page.scrollTop=0;draw()};
   visiveis()}
 const abrirForm=(t,id)=>{S.f={t,id};S.d=FORMS[t].ini(alvo());falha='';montar();page.scrollTop=0;draw()};
