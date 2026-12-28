@@ -541,7 +541,7 @@ const vv=window.visualViewport,small=matchMedia('(max-height:480px)');
 if(vv){
   const fit=()=>{
     if(vv.scale>1.01)return;
-    const st=document.body.style,kb=vv.height<innerHeight-80;
+    const st=document.body.style,kb=vv.height<innerHeight-80&&!!document.activeElement?.matches?.('input,select');
     document.body.classList.toggle('kb',kb);
     const hh=kb?`${Math.round(vv.height)}px`:'',tt=kb&&vv.offsetTop>.5?`${Math.round(vv.offsetTop)}px`:'';
     if(st.height!==hh){st.height=hh;st.bottom=kb?'auto':''}
@@ -555,7 +555,8 @@ if(vv){
   vv.addEventListener('resize',reveal);
   vv.addEventListener('scroll',fit);
   document.addEventListener('focusin',()=>setTimeout(reveal,400));
-  document.addEventListener('focusout',()=>setTimeout(fit,400))}
+  document.addEventListener('focusout',()=>setTimeout(fit,400));
+  document.addEventListener('visibilitychange',()=>setTimeout(fit,100))}
 
 // Puxar para atualizar: uma gota estica a partir do cartão, solta-se e roda enquanto atualiza.
 const drop=$('drop'),LIMIT=60,REST=58;
