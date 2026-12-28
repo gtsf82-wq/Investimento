@@ -332,14 +332,16 @@ const carteiras=()=>{
 const daCart=d=>d.c&&R[d.c]?.k==='cart'?d.c:BASE;
 const escolhida=()=>{const C=carteiras();return C.length<2?C[0]:C.find(c=>c.id===S.ct)||null};
 
+let ctAberta=false;
 function cartAf(){
   const e=$('gafo');if(espera(e))return;
   const C=carteiras(),sel=escolhida(),T=lista('ca').sort((a,b)=>b.dt<a.dt?-1:1).map(d=>({...d,c:cert(d),ct:daCart(d)}));
   const L=sel?T.filter(d=>d.ct===sel.id):T,A=L.filter(d=>d.c.un>0),nome=id=>esc(C.find(c=>c.id===id).n);
   const v=soma(A,d=>d.c.v),j=soma(L,d=>d.c.juros),inv=soma(A,d=>d.c.un),F=unSerie('F'),E=unSerie('E');
   show(sel?sel.n:'Todas as carteiras',eu(v),L.length?`Juros líquidos: ${eu(j)}`:'');
-  const chip=(id,n,on)=>`<button type="button" data-ct="${esc(id)}" aria-pressed="${on}">${n}</button>`;
-  let h=`<div class="chips" role="group" aria-label="Carteiras">${C.length>1?chip('todas','Todas',!sel):''}${C.map(c=>chip(c.id,esc(c.n),c.id===sel?.id)).join('')}<button type="button" data-a="nc">+ Nova carteira</button></div>`;
+  const op=(id,n,val,on)=>`<button type="button" data-ct="${esc(id)}" aria-current="${on}"><span>${n}</span><small>${eu(val)}</small></button>`;
+  const valor=X=>soma(X,d=>d.c.v);
+  let h=`<div class="esc"><span class="rot" id="ctl">Carteira</span><button class="campo" id="ctb" type="button" data-campo${sel?` data-lp="${esc(sel.id)}"`:''} aria-expanded="${ctAberta}" aria-controls="cto" aria-labelledby="ctl ctb"><span>${sel?esc(sel.n):'Todas as carteiras'}</span>${seta}</button><div class="ops" id="cto"${ctAberta?'':' hidden'}>${C.length>1?op('todas','Todas as carteiras',valor(T),!sel):''}${C.map(c=>op(c.id,esc(c.n),valor(T.filter(d=>d.ct===c.id)),c.id===sel?.id)).join('')}<button type="button" data-a="nc">+ Nova carteira</button></div></div>`;
   h+=topo('ca','Registar subscrição');
   if(sel&&sel.id!==BASE&&!L.length)h+=`<div class="acts leve"><button type="button" data-a="apagar" data-id="${esc(sel.id)}">${aApagar===sel.id?'Confirmar: apagar':'Apagar carteira'}</button></div>`;
   if(!sel&&T.length)h+=`<div class="fin"><h2>Carteiras</h2>${C.map(c=>{const X=T.filter(d=>d.ct===c.id);return linha(`${esc(c.n)}<small>${plural(X.length,'subscrição','subscrições')}</small>`,eu(soma(X,d=>d.c.v)))}).join('')}</div>`;
@@ -360,7 +362,6 @@ function cartAf(){
       return item(d.id,`Série ${d.s}`,`${sel?'':nome(d.ct)+' · '}${dia(d.dt)} · ${eu(d.un)}${c.un?c.fim?' · Prazo terminado':'':' · Resgatado'}`,c.un?eu(c.v):'—',det)}).join(''));
     if(A.some(d=>d.c.est))h+='<p class="note">Falta a taxa oficial de um ou mais meses. Até ser atualizada, a app usa a última conhecida, por isso o valor é uma estimativa.</p>'}
   e.innerHTML=h+onde();
-  const on=e.querySelector('.chips [aria-pressed=true]');if(on)on.parentNode.scrollLeft=on.offsetLeft-on.parentNode.offsetLeft-20;
   desenhar()}
 
 // ---------- PPR ----------
@@ -524,7 +525,7 @@ function montar(){
       if(c.t==='data')e.onclick=()=>{if(matchMedia('(pointer:fine)').matches)try{e.showPicker()}catch{}}}}
   $('fno').onclick=()=>{S.f=null;page.scrollTop=0;draw()};
   visiveis()}
-const abrirForm=(t,id)=>{S.f={t,id};S.d=FORMS[t].ini(alvo());falha='';montar();page.scrollTop=0;draw()};
+const abrirForm=(t,id)=>{ctAberta=false;S.f={t,id};S.d=FORMS[t].ini(alvo());falha='';montar();page.scrollTop=0;draw()};
 $('form').onsubmit=async e=>{
   e.preventDefault();
   const f=S.f,erro=t=>{$('ferr').textContent=t;$('ferr').hidden=!t};
@@ -540,16 +541,21 @@ $('form').onsubmit=async e=>{
 // Pressão longa numa carteira (ou botão direito, ou F2) abre a mudança de nome.
 {
   let t=0,x=0,y=0;
-  const z=$('gafo'),larga=()=>clearTimeout(t),qual=e=>{const i=e.target.closest?.('[data-ct]')?.dataset.ct;return i&&i!=='todas'?i:''};
+  const z=$('gafo'),larga=()=>clearTimeout(t),qual=e=>{const q={ct:e.target.closest?.('[data-ct]')?.dataset.ct,lp:e.target.closest?.('[data-lp]')?.dataset.lp},i=q.ct||q.lp;return i&&i!=='todas'?i:''};
   const abre=i=>{larga();navigator.vibrate?.(12);abrirForm('rn',i)};
   z.addEventListener('pointerdown',e=>{larga();const i=qual(e);if(i&&e.isPrimary&&!e.button){x=e.clientX;y=e.clientY;t=setTimeout(()=>abre(i),500)}});
   z.addEventListener('pointermove',e=>{if(Math.hypot(e.clientX-x,e.clientY-y)>10)larga()});
   for(const n of['pointerup','pointercancel','pointerleave'])z.addEventListener(n,larga);
   z.addEventListener('contextmenu',e=>{const i=qual(e);if(i){e.preventDefault();abre(i)}});
   z.addEventListener('keydown',e=>{const i=e.key==='F2'&&qual(e);if(i)abre(i)})}
+// A lista de carteiras fecha ao tocar fora dela ou com Escape.
+const fechaCt=()=>{ctAberta=false;if($('cto')){$('cto').hidden=true;$('ctb').setAttribute('aria-expanded',false)}};
+document.addEventListener('pointerdown',e=>{if(ctAberta&&!e.target.closest('.esc'))fechaCt()});
+document.addEventListener('keydown',e=>{if(ctAberta&&e.key==='Escape'){fechaCt();$('ctb')?.focus()}});
 const accao=async e=>{
+  if(e.target.closest('[data-campo]')){ctAberta=!ctAberta;$('cto').hidden=!ctAberta;$('ctb').setAttribute('aria-expanded',ctAberta);return}
   const ch=e.target.closest('[data-ct]');
-  if(ch){S.ct=ch.dataset.ct;aApagar='';return draw()}
+  if(ch){S.ct=ch.dataset.ct;aApagar='';ctAberta=false;draw();if(e.detail===0)$('ctb')?.focus();return}
   const b=e.target.closest('[data-a]');if(!b)return;
   const{a,id,i}=b.dataset;
   if(FORMS[a])return abrirForm(a,id);
