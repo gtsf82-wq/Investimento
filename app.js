@@ -537,6 +537,11 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden){draw();re
 window.addEventListener('online',refreshAf);
 
 // Com o teclado aberto, a app ocupa só a parte visível do ecrã. Nada aqui corre ao escrever, para o ecrã não saltar.
+// Se a app instalada continuar mais curta do que o ecrã, mostra as medidas junto à versão para se perceber porquê.
+const medidas=()=>{
+  const curta=document.documentElement.classList.contains('app')&&innerWidth<innerHeight&&!document.body.classList.contains('kb')&&screen.height-innerHeight>8;
+  $('ecra').textContent=curta?` · Ecrã ${innerHeight}/${screen.height}`:''};
+setTimeout(medidas,2500);addEventListener('resize',()=>setTimeout(medidas,600));
 const vv=window.visualViewport,small=matchMedia('(max-height:480px)');
 if(vv){
   const fit=()=>{
