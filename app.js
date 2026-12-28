@@ -2,7 +2,7 @@
 const $=i=>document.getElementById(i),page=document.querySelector('main');
 
 const KEY='investimento-v1',TX='investimento-aforro';
-let S={f:null,d:{},pag:'sim',tab:'afo',v:'1000',q:20,p:{v:'1000',m:'50',j:'3',q:10,i:40,c:1,b:1}};
+let S={f:null,d:{},pag:'sim',ct:'todas',tab:'afo',v:'1000',q:20,p:{v:'1000',m:'50',j:'3',q:10,i:40,c:1,b:1}};
 // Certificados de Aforro, Série F. A taxa de cada mês vem do ficheiro aforro.json; esta é a de reserva.
 const AF={taxa:2.5,mes:'2026-12',max:2.5,irs:28};
 // Prémio de permanência: [do ano, ao ano, pontos percentuais]
@@ -213,7 +213,7 @@ const seta='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="
 const linha=(a,b)=>`<p><span>${a}</span><b>${b}</b></p>`;
 const item=(id,nome,sub,val,det)=>`<details data-id="${esc(id)}"${abertos.has(id)?' open':''}><summary><span>${nome}<small>${sub}</small></span><b>${val}</b>${seta}</summary><div class="det">${det}</div></details>`;
 let aApagar='';
-const acts=(id,b)=>`<div class="acts">${b.map(([a,t])=>`<button type="button" data-a="${a}" data-id="${esc(id)}">${t}</button>`).join('')}<button type="button" data-a="apagar" data-id="${esc(id)}">${aApagar===id?'Confirmar: apagar tudo':'Apagar'}</button></div>`;
+const acts=(id,...g)=>`<div class="acts">${g.flat().map(([a,t])=>`<button type="button" data-a="${a}" data-id="${esc(id)}">${t}</button>`).join('')}<button type="button" data-a="apagar" data-id="${esc(id)}">${aApagar===id?'Confirmar: apagar tudo':'Apagar'}</button></div>`;
 const topo=(a,t)=>`${falha?`<p class="aviso" role="alert" style="margin:0 0 14px">${falha}</p>`:''}<button class="bt" type="button" data-a="${a}">${t}</button>`;
 const onde=()=>`<p class="note">${estado==='local'?'Registos guardados só neste aparelho e neste navegador.':'Registos guardados em privado na tua conta Claude.'}</p>`;
 const espera=e=>{
@@ -323,17 +323,31 @@ const junta=(L,f)=>t=>L.reduce((s,d)=>{const x=f(d,t);return{i:s.i+x.i,v:s.v+x.v
 const seccao=(id,t,sub,det)=>`<details class="sec" data-id="sec-${id}"${abertos.has('sec-'+id)?' open':''}><summary><span>${t}${sub?`<small>${sub}</small>`:''}</span>${seta}</summary><div class="dentro">${det}</div></details>`;
 const plural=(n,a,b)=>`${n} ${n===1?a:b}`;
 
+// Carteiras do Aforro: grupos de subscrições com nome à escolha. A primeira existe sempre.
+const BASE='cart-1',base=()=>({k:'cart',n:'Carteira 1',o:0});
+const carteiras=()=>{
+  const L=lista('cart');
+  if(!L.some(c=>c.id===BASE))L.push({id:BASE,...base()});
+  return L.sort((a,b)=>a.o-b.o)};
+const daCart=d=>d.c&&R[d.c]?.k==='cart'?d.c:BASE;
+const escolhida=()=>{const C=carteiras();return C.length<2?C[0]:C.find(c=>c.id===S.ct)||null};
+
 function cartAf(){
   const e=$('gafo');if(espera(e))return;
-  const L=lista('ca').sort((a,b)=>b.dt<a.dt?-1:1).map(d=>({...d,c:cert(d)})),A=L.filter(d=>d.c.un>0);
-  const v=soma(A,d=>d.c.v),j=soma(L,d=>d.c.juros),F=unSerie('F'),E=unSerie('E');
-  show('Valor hoje',eu(v),L.length?`Juros líquidos: ${eu(j)}`:'');
-  let h=topo('ca','Registar subscrição');
-  if(!L.length)h+='<p class="note">Regista cada subscrição de Certificados de Aforro com a data e as unidades. A app calcula o valor de hoje com as taxas do IGCP, o prémio de permanência e o IRS.</p>';
+  const C=carteiras(),sel=escolhida(),T=lista('ca').sort((a,b)=>b.dt<a.dt?-1:1).map(d=>({...d,c:cert(d),ct:daCart(d)}));
+  const L=sel?T.filter(d=>d.ct===sel.id):T,A=L.filter(d=>d.c.un>0),nome=id=>esc(C.find(c=>c.id===id).n);
+  const v=soma(A,d=>d.c.v),j=soma(L,d=>d.c.juros),inv=soma(A,d=>d.c.un),F=unSerie('F'),E=unSerie('E');
+  show(sel?sel.n:'Todas as carteiras',eu(v),L.length?`Juros líquidos: ${eu(j)}`:'');
+  const chip=(id,n,on)=>`<button type="button" data-ct="${esc(id)}" aria-pressed="${on}">${n}</button>`;
+  let h=`<div class="chips" role="group" aria-label="Carteiras">${C.length>1?chip('todas','Todas',!sel):''}${C.map(c=>chip(c.id,esc(c.n),c.id===sel?.id)).join('')}<button type="button" data-a="nc">+ Nova carteira</button></div>`;
+  h+=topo('ca','Registar subscrição');
+  if(sel)h+=`<div class="acts leve"><button type="button" data-a="rn" data-id="${esc(sel.id)}">Mudar o nome da carteira</button>${sel.id!==BASE&&!L.length?`<button type="button" data-a="apagar" data-id="${esc(sel.id)}">${aApagar===sel.id?'Confirmar: apagar':'Apagar carteira'}</button>`:''}</div>`;
+  if(!sel&&T.length)h+=`<div class="fin"><h2>Carteiras</h2>${C.map(c=>{const X=T.filter(d=>d.ct===c.id);return linha(`${esc(c.n)}<small>${plural(X.length,'subscrição','subscrições')}</small>`,eu(soma(X,d=>d.c.v)))}).join('')}</div>`;
+  if(!L.length)h+=T.length?'<p class="note">Esta carteira ainda não tem subscrições. Regista uma nova, ou passa para aqui uma que já tenhas com “Mudar de carteira”.</p>':'<p class="note">Regista cada subscrição de Certificados de Aforro com a data e as unidades. A app calcula o valor de hoje com as taxas do IGCP, o prémio de permanência e o IRS.</p>';
   else{
     const vivos=A.filter(d=>!d.c.fim).sort((a,b)=>a.c.prox<b.c.prox?-1:1),p=vivos[0],vv=soma(vivos,d=>d.c.v);
-    h+=`<div class="fin"><h2>Resumo</h2>${linha('Investido agora',eu(F+E))}${linha('Juros líquidos já ganhos',eu(j))}${vv?linha('Taxa bruta média',pc(soma(vivos,d=>d.c.v*d.c.taxa)/vv)):''}${p?linha(`Próximos juros<small>${dia(p.c.prox)}</small>`,'+'+eu(soma(vivos.filter(d=>d.c.prox===p.c.prox),d=>d.c.ganha))):''}${linha('Ainda podes subscrever',eu(Math.max(0,Math.min(SERIE.F.max-F,TOTAL-F-E))))}</div>`;
-    h+=seccao('an-afo','Análise','Evolução, ganhos e proporção',graficos('afo',L.flatMap(d=>[d.dt,...(d.res||[]).map(x=>x.dt)]),junta(L,certEm),{i:F+E,v},A.map(d=>({n:`Série ${d.s} · ${dia(d.dt)}`,p:(d.c.u-1)*100})),L.some(d=>d.ref)?'Na Série E, a evolução até ao dia em que a registaste é uma linha aproximada.':''));
+    h+=`<div class="fin"><h2>Resumo</h2>${linha('Investido agora',eu(inv))}${linha('Juros líquidos já ganhos',eu(j))}${vv?linha('Taxa bruta média',pc(soma(vivos,d=>d.c.v*d.c.taxa)/vv)):''}${p?linha(`Próximos juros<small>${dia(p.c.prox)}</small>`,'+'+eu(soma(vivos.filter(d=>d.c.prox===p.c.prox),d=>d.c.ganha))):''}${linha(C.length>1?'Ainda podes subscrever<small>Em todas as carteiras</small>':'Ainda podes subscrever',eu(Math.max(0,Math.min(SERIE.F.max-F,TOTAL-F-E))))}</div>`;
+    h+=seccao('an-afo','Análise','Evolução, ganhos e proporção',graficos('afo',L.flatMap(d=>[d.dt,...(d.res||[]).map(x=>x.dt)]),junta(L,certEm),{i:inv,v},sel?A.map(d=>({n:`Série ${d.s} · ${dia(d.dt)}`,p:(d.c.u-1)*100})):C.flatMap(c=>{const X=A.filter(d=>d.ct===c.id),i=soma(X,d=>d.c.un);return i?[{n:esc(c.n),p:(soma(X,d=>d.c.v)/i-1)*100}]:[]}),L.some(d=>d.ref)?'Na Série E, a evolução até ao dia em que a registaste é uma linha aproximada.':''));
     h+=seccao('li-afo','Subscrições',plural(L.length,'registo','registos'),L.map(d=>{
       const c=d.c,s=SERIE[d.s];
       const det=(c.un?[linha('Unidades',nf({}).format(c.un)),linha('Valor por unidade',nf({minimumFractionDigits:5,maximumFractionDigits:5}).format(c.u)+' €')]:[]).concat(
@@ -342,10 +356,12 @@ function cartAf(){
         linha('Fim do prazo',dia(mais(d.dt,s.trim*3))),
         mais(d.dt,3)>hoje()?linha('Resgate possível desde',dia(mais(d.dt,3))):[]).join('')
         +(d.res?.length?'<h3>Resgates</h3>'+d.res.map((x,i)=>`<p><span>${dia(x.dt)}, ${nf({}).format(x.un)} unidades</span><b>${eu(x.un*unidade(d,x.dt).u)} <button class="x" type="button" data-a="anular" data-i="${i}" data-id="${esc(d.id)}">Anular</button></b></p>`).join(''):'')
-        +acts(d.id,c.un&&mais(d.dt,3)<=hoje()?[['re','Resgatar']]:[]);
-      return item(d.id,`Série ${d.s}`,`${dia(d.dt)} · ${eu(d.un)}${c.un?c.fim?' · Prazo terminado':'':' · Resgatado'}`,c.un?eu(c.v):'—',det)}).join(''));
+        +acts(d.id,c.un&&mais(d.dt,3)<=hoje()?[['re','Resgatar']]:[],C.length>1?[['mv','Mudar de carteira']]:[]);
+      return item(d.id,`Série ${d.s}`,`${sel?'':nome(d.ct)+' · '}${dia(d.dt)} · ${eu(d.un)}${c.un?c.fim?' · Prazo terminado':'':' · Resgatado'}`,c.un?eu(c.v):'—',det)}).join(''));
     if(A.some(d=>d.c.est))h+='<p class="note">Falta a taxa oficial de um ou mais meses. Até ser atualizada, a app usa a última conhecida, por isso o valor é uma estimativa.</p>'}
-  e.innerHTML=h+onde();desenhar()}
+  e.innerHTML=h+onde();
+  const on=e.querySelector('.chips [aria-pressed=true]');if(on)on.parentNode.scrollLeft=on.offsetLeft-on.parentNode.offsetLeft-20;
+  desenhar()}
 
 // ---------- PPR ----------
 const beneficio=ano=>{
@@ -417,9 +433,19 @@ const lerEnt=d=>!d.dt||d.dt>hoje()||d.dt<'1989-01-01'?['Escolhe uma data de entr
 const doVal=x=>({tp:x.tp,up:String(x.val.up||0).replace('.',','),cot:String(x.val.cot||0).replace('.',','),val:String(x.val.v).replace('.',','),vdt:hoje()});
 const novo=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const INTEIRAS='As unidades são inteiras: as duas casas depois da vírgula têm de ser 00.';
+const opcoes=()=>carteiras().map(c=>[c.id,c.n]);
+const lerNome=(n,id)=>{
+  const t=n.trim().slice(0,30);
+  return!t?['Escreve o nome da carteira.']:t.toLowerCase()==='todas'||carteiras().some(c=>c.id!==id&&c.n.toLowerCase()===t.toLowerCase())?['Já existe uma carteira com esse nome.']:['',t]};
 const FORMS={
-  ca:{nome:'Registar subscrição',ini:()=>({s:'F',dt:hoje(),un:'0',va:'0'}),
-    campos:[{k:'s',l:'Série',t:'sel',o:[['F','Série F (desde junho de 2023)'],['E','Série E (2017 a 2023)']]},{k:'dt',l:'Data da subscrição',t:'data'},{k:'un',l:'Unidades (1 unidade = 1 €)',t:'num',d:2},{k:'va',l:'Valor hoje, no AforroNet',t:'num',d:2,u:'€',se:d=>d.s==='E'}],
+  nc:{nome:'Nova carteira',ini:()=>({n:''}),campos:[{k:'n',l:'Nome da carteira',t:'txt'}],nota:()=>'Por exemplo: Reforma, Casa ou o nome de um filho. Podes mudar o nome quando quiseres.',
+    ok(d){const[e,n]=lerNome(d.n);return e||[novo(),{k:'cart',n,o:Date.now()}]}},
+  rn:{nome:'Mudar o nome',ini:x=>({n:x.n}),campos:[{k:'n',l:'Nome da carteira',t:'txt'}],nota:()=>'As subscrições desta carteira não mudam.',
+    ok(d,x,id){const[e,n]=lerNome(d.n,id);if(e)return e;x.n=n;return[id,x]}},
+  mv:{nome:'Mudar de carteira',ini:x=>({c:daCart(x)}),campos:[{k:'c',l:'Carteira',t:'sel',o:opcoes}],nota:(d,x)=>`Série ${x.s} de ${dia(x.dt)}, ${eu(x.un)}.`,
+    ok(d,x,id){x.c=d.c;return[id,x]}},
+  ca:{nome:'Registar subscrição',ini:()=>({c:escolhida()?.id||BASE,s:'F',dt:hoje(),un:'0',va:'0'}),
+    campos:[{k:'c',l:'Carteira',t:'sel',o:opcoes,se:()=>carteiras().length>1},{k:'s',l:'Série',t:'sel',o:[['F','Série F (desde junho de 2023)'],['E','Série E (2017 a 2023)']]},{k:'dt',l:'Data da subscrição',t:'data'},{k:'un',l:'Unidades (1 unidade = 1 €)',t:'num',d:2},{k:'va',l:'Valor hoje, no AforroNet',t:'num',d:2,u:'€',se:d=>d.s==='E'}],
     nota:d=>d.s==='E'?'Na Série E, a app parte do valor que vês hoje no AforroNet e continua o cálculo a partir daí. Se já resgataste uma parte, regista só as unidades que ainda tens.':'Encontras a data e as unidades no AforroNet ou no talão da subscrição.',
     ok(d){
       const s=SERIE[d.s],un=N(d.un),va=N(d.va),tem=unSerie(d.s),F=unSerie('F'),E=unSerie('E');
@@ -431,7 +457,7 @@ const FORMS={
       if(tem+un>s.max)return`O máximo na Série ${d.s} é de 250 000 unidades. Já tens ${nf({}).format(tem)}.`;
       if(F+E+un>TOTAL)return'O máximo das Séries E e F juntas é de 500 000 unidades.';
       if(d.s==='E'&&(va<un||va>un*1.6))return'O valor de hoje tem de ser igual ou maior do que as unidades. Confirma no AforroNet.';
-      return[novo(),{k:'ca',s:d.s,dt:d.dt,un,res:[],...(d.s==='E'?{ref:{dt:hoje(),u:va/un}}:{})}]}},
+      return[novo(),{k:'ca',c:d.c,s:d.s,dt:d.dt,un,res:[],...(d.s==='E'?{ref:{dt:hoje(),u:va/un}}:{})}]}},
   re:{nome:'Registar resgate',ini:()=>({dt:hoje(),un:'0'}),
     campos:[{k:'dt',l:'Data do resgate',t:'data'},{k:'un',l:'Unidades resgatadas',t:'num',d:2}],
     nota:(d,x)=>`Tens ${nf({}).format(cert(x).un)} unidades nesta subscrição. O valor recebido é calculado à data do resgate.`,
@@ -456,7 +482,7 @@ const FORMS={
     ok(d,x,id){const[a,n]=lerEnt(d),[b,v]=lerVal(d);if(a||b)return a||b;x.ent=[...x.ent,n];return[id,comVal(x,v)]}},
   va:{nome:'Atualizar valor',ini:doVal,campos:VAL,nota:()=>'Vê o valor no site ou no extrato da entidade. Também podes registar valores de datas antigas, para completar os gráficos.',
     ok(d,x,id){const[b,v]=lerVal(d);if(b)return b;return[id,comVal(x,v)]}}};
-const alvo=()=>S.f?.id&&R[S.f.id]?copia(R[S.f.id]):null;
+const alvo=()=>S.f?.id?R[S.f.id]?copia(R[S.f.id]):S.f.id===BASE?base():null:null;
 const visiveis=()=>{
   const f=FORMS[S.f.t];
   for(const c of f.campos)$('l_'+c.k).hidden=!!c.se&&!c.se(S.d);
@@ -466,7 +492,7 @@ function montar(){
   if(!FORMS[S.f.t]||S.f.id&&!alvo()){S.f=null;return draw()}
   const f=FORMS[S.f.t],id=k=>'f_'+k;
   $('form').innerHTML=f.campos.map(c=>`<div id="l_${c.k}"><label for="${id(c.k)}">${c.l}</label>${
-    c.t==='sel'?`<select id="${id(c.k)}">${c.o.map(o=>`<option value="${o[0]}">${o[1]}</option>`).join('')}</select>`
+    c.t==='sel'?`<select id="${id(c.k)}">${(typeof c.o==='function'?c.o():c.o).map(o=>`<option value="${esc(o[0])}">${esc(o[1])}</option>`).join('')}</select>`
     :c.t==='num'?`<div class="fld"><input id="${id(c.k)}" type="text" inputmode="numeric" autocomplete="off" enterkeyhint="done">${c.u?`<span>${c.u}</span>`:''}</div>`
     :c.t==='data'?`<div class="fld data"><b id="${id(c.k)}_v" aria-hidden="true"></b><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2ZM3 10h18M8 3v4M16 3v4"/></svg><input id="${id(c.k)}" type="date" max="${hoje()}"></div>`:`<input id="${id(c.k)}" type="text" maxlength="60" autocomplete="off" enterkeyhint="done">`}</div>`).join('')
     +'<p id="ferr" role="alert" hidden></p><button class="bt" id="fok" type="submit">Guardar</button><button class="bt alt" id="fno" type="button" style="margin-top:10px">Cancelar</button><p class="note" id="fnota"></p>';
@@ -491,9 +517,14 @@ $('form').onsubmit=async e=>{
   if(typeof x==='string')return erro(x);
   erro('');$('fok').disabled=true;
   const ok=await gravar(...x);
-  if(ok){abertos.add('sec-li-'+S.pag);if(f.id)abertos.add(f.id);S.f=null;page.scrollTop=0;draw()}
+  if(ok){
+    if(x[1].k==='cart')S.ct=x[0];
+    else{abertos.add('sec-li-'+S.pag);if(f.id)abertos.add(f.id);if(x[1].k==='ca'&&S.ct!=='todas')S.ct=x[1].c||BASE}
+    S.f=null;page.scrollTop=0;draw()}
   else if($('fok')){$('fok').disabled=false;erro(falha)}};
 const accao=async e=>{
+  const ch=e.target.closest('[data-ct]');
+  if(ch){S.ct=ch.dataset.ct;aApagar='';return draw()}
   const b=e.target.closest('[data-a]');if(!b)return;
   const{a,id,i}=b.dataset;
   if(FORMS[a])return abrirForm(a,id);
