@@ -142,6 +142,12 @@ input,select{width:100%;height:52px;border:1px solid var(--line);border-radius:1
 .cart summary b{flex:none;font-size:18px;font-variant-numeric:tabular-nums;white-space:nowrap}
 .cart summary svg{flex:none;color:var(--accent);transition:transform .2s}
 .cart details[open] summary svg{transform:rotate(180deg)}
+.cart .sec>summary>span{font-size:18px}
+.cart .sec>summary{min-height:72px}
+.cart .sec>.dentro{padding-bottom:20px}
+.cart .dentro>:first-child{margin-top:0}
+.cart .dentro>details:last-child{border-bottom:0}
+.cart .fin+.sec{margin-top:4px}
 .cart .det{padding:0 14px 14px;margin-bottom:14px;border-radius:12px;background:var(--box)}
 .cart .det p{display:flex;justify-content:space-between;gap:14px;margin:0;padding:10px 0;border-bottom:1px solid var(--line);font-size:15px}
 .cart .det b{flex:none;max-width:60%;text-align:end;font-variant-numeric:tabular-nums}
