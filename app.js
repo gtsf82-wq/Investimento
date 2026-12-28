@@ -356,7 +356,7 @@ function cartAf(){
         linha('Fim do prazo',dia(mais(d.dt,s.trim*3))),
         mais(d.dt,3)>hoje()?linha('Resgate possível desde',dia(mais(d.dt,3))):[]).join('')
         +(d.res?.length?'<h3>Resgates</h3>'+d.res.map((x,i)=>`<p><span>${dia(x.dt)}, ${nf({}).format(x.un)} unidades</span><b>${eu(x.un*unidade(d,x.dt).u)} <button class="x" type="button" data-a="anular" data-i="${i}" data-id="${esc(d.id)}">Anular</button></b></p>`).join(''):'')
-        +acts(d.id,c.un&&mais(d.dt,3)<=hoje()?[['re','Resgatar']]:[],C.length>1?[['mv','Mudar de carteira']]:[]);
+        +acts(d.id,[['ed','Editar']],c.un&&mais(d.dt,3)<=hoje()?[['re','Resgatar']]:[],C.length>1?[['mv','Mudar de carteira']]:[]);
       return item(d.id,`Série ${d.s}`,`${sel?'':nome(d.ct)+' · '}${dia(d.dt)} · ${eu(d.un)}${c.un?c.fim?' · Prazo terminado':'':' · Resgatado'}`,c.un?eu(c.v):'—',det)}).join(''));
     if(A.some(d=>d.c.est))h+='<p class="note">Falta a taxa oficial de um ou mais meses. Até ser atualizada, a app usa a última conhecida, por isso o valor é uma estimativa.</p>'}
   e.innerHTML=h+onde();
@@ -437,6 +437,25 @@ const opcoes=()=>carteiras().map(c=>[c.id,c.n]);
 const lerNome=(n,id)=>{
   const t=n.trim().slice(0,30);
   return!t?['Escreve o nome da carteira.']:t.toLowerCase()==='todas'||carteiras().some(c=>c.id!==id&&c.n.toLowerCase()===t.toLowerCase())?['Já existe uma carteira com esse nome.']:['',t]};
+const SUB=[{k:'c',l:'Carteira',t:'sel',o:opcoes,se:()=>carteiras().length>1},{k:'s',l:'Série',t:'sel',o:[['F','Série F (desde junho de 2023)'],['E','Série E (2017 a 2023)']]},{k:'dt',l:'Data da subscrição',t:'data'},{k:'un',l:'Unidades (1 unidade = 1 €)',t:'num',d:2},{k:'va',l:'Valor hoje, no AforroNet',t:'num',d:2,u:'€',se:d=>d.s==='E'&&!d.fixo}];
+const notaSub=d=>d.fixo?'Esta subscrição já tem resgates. Escreve as unidades que subscreveste no início, sem descontar os resgates.':d.s==='E'?'Na Série E, a app parte do valor que vês hoje no AforroNet e continua o cálculo a partir daí. Se já resgataste uma parte, regista só as unidades que ainda tens.':'Encontras a data e as unidades no AforroNet ou no talão da subscrição.';
+// Regras de uma subscrição, nova (sem x) ou editada; na edição, a própria não conta para os limites.
+const erroSub=(d,x,id)=>{
+  const s=SERIE[d.s],un=N(d.un),va=N(d.va),R1=x?.res||[],fora=soma(R1,r=>r.un),fica=un-fora,tem=unSerie(d.s,id),outra=unSerie(d.s==='F'?'E':'F',id);
+  if(!d.dt||d.dt>hoje())return'A data não pode ser futura.';
+  if(d.dt<s.de||s.ate&&d.dt>s.ate)return d.s==='F'?'A Série F só existe desde 05/06/2023. Antes disso, escolhe a Série E.':'A Série E só se vendeu de 30/10/2017 a 02/06/2023.';
+  if(un%1)return INTEIRAS;
+  if(un<s.min)return`O mínimo por subscrição na Série ${d.s} é de ${s.min} unidades.`;
+  if(R1.length){
+    if(d.s!==x.s)return'Para mudares a série, anula primeiro os resgates desta subscrição.';
+    if(fica<0)return`Já resgataste ${nf({}).format(fora)} unidades, por isso não podem ser menos do que essas.`;
+    const p=R1.map(r=>r.dt).sort()[0];
+    if(mais(d.dt,3)>p)return`Tens um resgate em ${dia(p)}. A subscrição tem de ser pelo menos 3 meses antes.`}
+  if(tem+fica>0&&tem+fica<CONTA)return x?'Têm de ficar pelo menos 100 unidades na conta.':'A primeira subscrição tem de ter pelo menos 100 unidades.';
+  if(tem+fica>s.max)return`O máximo na Série ${d.s} é de 250 000 unidades. Já tens ${nf({}).format(tem)}${x?' noutras subscrições':''}.`;
+  if(tem+outra+fica>TOTAL)return'O máximo das Séries E e F juntas é de 500 000 unidades.';
+  if(d.s==='E'&&!d.fixo&&(va<un||va>un*1.6))return'O valor de hoje tem de ser igual ou maior do que as unidades. Confirma no AforroNet.';
+  return''};
 const FORMS={
   nc:{nome:'Nova carteira',ini:()=>({n:''}),campos:[{k:'n',l:'Nome da carteira',t:'txt'}],nota:()=>'Por exemplo: Reforma, Casa ou o nome de um filho. Para mudares o nome mais tarde, mantém o dedo em cima da carteira.',
     ok(d){const[e,n]=lerNome(d.n);return e||[novo(),{k:'cart',n,o:Date.now()}]}},
@@ -444,20 +463,16 @@ const FORMS={
     ok(d,x,id){const[e,n]=lerNome(d.n,id);if(e)return e;x.n=n;return[id,x]}},
   mv:{nome:'Mudar de carteira',ini:x=>({c:daCart(x)}),campos:[{k:'c',l:'Carteira',t:'sel',o:opcoes}],nota:(d,x)=>`Série ${x.s} de ${dia(x.dt)}, ${eu(x.un)}.`,
     ok(d,x,id){x.c=d.c;return[id,x]}},
-  ca:{nome:'Registar subscrição',ini:()=>({c:escolhida()?.id||BASE,s:'F',dt:hoje(),un:'0',va:'0'}),
-    campos:[{k:'c',l:'Carteira',t:'sel',o:opcoes,se:()=>carteiras().length>1},{k:'s',l:'Série',t:'sel',o:[['F','Série F (desde junho de 2023)'],['E','Série E (2017 a 2023)']]},{k:'dt',l:'Data da subscrição',t:'data'},{k:'un',l:'Unidades (1 unidade = 1 €)',t:'num',d:2},{k:'va',l:'Valor hoje, no AforroNet',t:'num',d:2,u:'€',se:d=>d.s==='E'}],
-    nota:d=>d.s==='E'?'Na Série E, a app parte do valor que vês hoje no AforroNet e continua o cálculo a partir daí. Se já resgataste uma parte, regista só as unidades que ainda tens.':'Encontras a data e as unidades no AforroNet ou no talão da subscrição.',
-    ok(d){
-      const s=SERIE[d.s],un=N(d.un),va=N(d.va),tem=unSerie(d.s),F=unSerie('F'),E=unSerie('E');
-      if(!d.dt||d.dt>hoje())return'A data não pode ser futura.';
-      if(d.dt<s.de||s.ate&&d.dt>s.ate)return d.s==='F'?'A Série F só existe desde 05/06/2023. Antes disso, escolhe a Série E.':'A Série E só se vendeu de 30/10/2017 a 02/06/2023.';
-      if(un%1)return INTEIRAS;
-      if(un<s.min)return`O mínimo por subscrição na Série ${d.s} é de ${s.min} unidades.`;
-      if(tem+un<CONTA)return'A primeira subscrição tem de ter pelo menos 100 unidades.';
-      if(tem+un>s.max)return`O máximo na Série ${d.s} é de 250 000 unidades. Já tens ${nf({}).format(tem)}.`;
-      if(F+E+un>TOTAL)return'O máximo das Séries E e F juntas é de 500 000 unidades.';
-      if(d.s==='E'&&(va<un||va>un*1.6))return'O valor de hoje tem de ser igual ou maior do que as unidades. Confirma no AforroNet.';
-      return[novo(),{k:'ca',c:d.c,s:d.s,dt:d.dt,un,res:[],...(d.s==='E'?{ref:{dt:hoje(),u:va/un}}:{})}]}},
+  ca:{nome:'Registar subscrição',ini:()=>({c:escolhida()?.id||BASE,s:'F',dt:hoje(),un:'0',va:'0'}),campos:SUB,nota:notaSub,
+    ok:d=>erroSub(d)||[novo(),{k:'ca',c:d.c,s:d.s,dt:d.dt,un:N(d.un),res:[],...(d.s==='E'?{ref:{dt:hoje(),u:N(d.va)/N(d.un)}}:{})}]},
+  ed:{nome:'Editar subscrição',ini:x=>{const va=x.s==='E'?String(cert(x).v).replace('.',','):'0';return{c:daCart(x),s:x.s,dt:x.dt,un:String(x.un),va,va0:va,fixo:!!x.res?.length}},campos:SUB,nota:notaSub,
+    ok(d,x,id){
+      const e=erroSub(d,x,id);if(e)return e;
+      const un=N(d.un);
+      // Na Série E, só se recomeça do valor de hoje se as unidades ou o valor mudarem; com resgates, mantém-se o ponto de partida.
+      if(d.s!=='E')delete x.ref;
+      else if(!d.fixo&&(x.s!=='E'||un!==x.un||N(d.va)!==N(d.va0)))x.ref={dt:hoje(),u:N(d.va)/un};
+      Object.assign(x,{c:d.c,s:d.s,dt:d.dt,un});return[id,x]}},
   re:{nome:'Registar resgate',ini:()=>({dt:hoje(),un:'0'}),
     campos:[{k:'dt',l:'Data do resgate',t:'data'},{k:'un',l:'Unidades resgatadas',t:'num',d:2}],
     nota:(d,x)=>`Tens ${nf({}).format(cert(x).un)} unidades nesta subscrição. O valor recebido é calculado à data do resgate.`,
