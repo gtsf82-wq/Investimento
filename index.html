@@ -125,6 +125,7 @@ input,select{width:100%;height:52px;border:1px solid var(--line);border-radius:1
 <section id="gafo" class="cart" hidden></section>
 <section id="gppr" class="cart" hidden></section>
 <form id="form" autocomplete="off" novalidate hidden></form>
+<footer>Versão 1.0.0<br>Developer: Le Mag</footer>
 </main>
 
 <style>
@@ -186,7 +187,8 @@ input,select{width:100%;height:52px;border:1px solid var(--line);border-radius:1
 #form input::-webkit-date-and-time-value{text-align:start}
 #ferr{margin:0 0 14px}
 .cart .scroll{overflow-x:auto}
-.frm #eq,.frm .foot,.frm #menu{display:none}
+footer{margin-top:32px;text-align:center;font-size:14px;color:var(--soft)}
+.frm #eq,.frm .foot,.frm footer,.frm #menu{display:none}
 #menu{position:fixed;z-index:3;left:50%;bottom:28px;transition:transform .28s ease;transform:translateX(-50%);width:min(400px,calc(100% - 32px));display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:6px;border-radius:30px;background:light-dark(#ffffff80,#1d243880);box-shadow:0 6px 24px #0003,0 0 0 1px var(--line);-webkit-backdrop-filter:blur(20px) saturate(1.8);backdrop-filter:blur(20px) saturate(1.8)}
 #menu button{display:grid;justify-items:center;align-content:center;gap:2px;min-height:54px;padding:4px 0;border:0;border-radius:24px;background:none;color:var(--ink);font-size:13px;font-weight:600;line-height:1.2}
 #menu svg{pointer-events:none}
