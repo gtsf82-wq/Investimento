@@ -319,6 +319,10 @@ const pprEm=(d,t)=>{
   return{i,v:ct(i+g),g:ct(g)}};
 const junta=(L,f)=>t=>L.reduce((s,d)=>{const x=f(d,t);return{i:s.i+x.i,v:s.v+x.v,g:s.g+x.g}},{i:0,v:0,g:0});
 
+// Secções da carteira que começam fechadas.
+const seccao=(id,t,sub,det)=>`<details class="sec" data-id="sec-${id}"${abertos.has('sec-'+id)?' open':''}><summary><span>${t}${sub?`<small>${sub}</small>`:''}</span>${seta}</summary><div class="dentro">${det}</div></details>`;
+const plural=(n,a,b)=>`${n} ${n===1?a:b}`;
+
 function cartAf(){
   const e=$('gafo');if(espera(e))return;
   const L=lista('ca').sort((a,b)=>b.dt<a.dt?-1:1).map(d=>({...d,c:cert(d)})),A=L.filter(d=>d.c.un>0);
@@ -329,8 +333,8 @@ function cartAf(){
   else{
     const vivos=A.filter(d=>!d.c.fim).sort((a,b)=>a.c.prox<b.c.prox?-1:1),p=vivos[0],vv=soma(vivos,d=>d.c.v);
     h+=`<div class="fin"><h2>Resumo</h2>${linha('Investido agora',eu(F+E))}${linha('Juros líquidos já ganhos',eu(j))}${vv?linha('Taxa bruta média',pc(soma(vivos,d=>d.c.v*d.c.taxa)/vv)):''}${p?linha(`Próximos juros<small>${dia(p.c.prox)}</small>`,'+'+eu(soma(vivos.filter(d=>d.c.prox===p.c.prox),d=>d.c.ganha))):''}${linha('Ainda podes subscrever',eu(Math.max(0,Math.min(SERIE.F.max-F,TOTAL-F-E))))}</div>`;
-    h+=graficos('afo',L.flatMap(d=>[d.dt,...(d.res||[]).map(x=>x.dt)]),junta(L,certEm),{i:F+E,v},A.map(d=>({n:`Série ${d.s} · ${dia(d.dt)}`,p:(d.c.u-1)*100})),L.some(d=>d.ref)?'Na Série E, a evolução até ao dia em que a registaste é uma linha aproximada.':'');
-    h+='<div class="fin"><h2>Subscrições</h2>'+L.map(d=>{
+    h+=seccao('an-afo','Análise','Evolução, ganhos e proporção',graficos('afo',L.flatMap(d=>[d.dt,...(d.res||[]).map(x=>x.dt)]),junta(L,certEm),{i:F+E,v},A.map(d=>({n:`Série ${d.s} · ${dia(d.dt)}`,p:(d.c.u-1)*100})),L.some(d=>d.ref)?'Na Série E, a evolução até ao dia em que a registaste é uma linha aproximada.':''));
+    h+=seccao('li-afo','Subscrições',plural(L.length,'registo','registos'),L.map(d=>{
       const c=d.c,s=SERIE[d.s];
       const det=(c.un?[linha('Unidades',nf({}).format(c.un)),linha('Valor por unidade',nf({minimumFractionDigits:5,maximumFractionDigits:5}).format(c.u)+' €')]:[]).concat(
         linha('Juros líquidos já ganhos',eu(c.juros)),
@@ -339,7 +343,7 @@ function cartAf(){
         mais(d.dt,3)>hoje()?linha('Resgate possível desde',dia(mais(d.dt,3))):[]).join('')
         +(d.res?.length?'<h3>Resgates</h3>'+d.res.map((x,i)=>`<p><span>${dia(x.dt)}, ${nf({}).format(x.un)} unidades</span><b>${eu(x.un*unidade(d,x.dt).u)} <button class="x" type="button" data-a="anular" data-i="${i}" data-id="${esc(d.id)}">Anular</button></b></p>`).join(''):'')
         +acts(d.id,c.un&&mais(d.dt,3)<=hoje()?[['re','Resgatar']]:[]);
-      return item(d.id,`Série ${d.s}`,`${dia(d.dt)} · ${eu(d.un)}${c.un?c.fim?' · Prazo terminado':'':' · Resgatado'}`,c.un?eu(c.v):'—',det)}).join('')+'</div>';
+      return item(d.id,`Série ${d.s}`,`${dia(d.dt)} · ${eu(d.un)}${c.un?c.fim?' · Prazo terminado':'':' · Resgatado'}`,c.un?eu(c.v):'—',det)}).join(''));
     if(A.some(d=>d.c.est))h+='<p class="note">Falta a taxa oficial de um ou mais meses. Até ser atualizada, a app usa a última conhecida, por isso o valor é uma estimativa.</p>'}
   e.innerHTML=h+onde();desenhar()}
 
@@ -375,8 +379,9 @@ function cartPpr(){
   else{
     const n=R.cfg?.nasc,ano=+hoje().slice(0,4),b=beneficio(ano),falta=Math.max(0,ct(b.lim*100/PPR.dedu-b.t));
     h+=`<div class="fin"><h2>Resumo</h2>${linha('Total entregue',eu(inv))}${linha(g<0?'Perda até hoje':'Ganho até hoje',eu(Math.abs(g)))}${linha('Se levantasses nas condições da lei',eu(soma(L,d=>d.c.lei)))}${linha('Se levantasses fora das condições',n||!L.some(d=>d.ent.some(x=>x.ded))?eu(soma(L,d=>d.c.fora)):'—')}</div>`;
-    h+=graficos('ppr',L.flatMap(d=>d.ent.map(x=>x.dt)),junta(L,pprEm),{i:inv,v},L.map(d=>({n:esc(d.n),p:d.c.inv?d.c.g/d.c.inv*100:0})),'Os gráficos usam os valores que registas. Entre dois registos, a linha é aproximada: quanto mais vezes atualizares, mais fiéis ficam.');
-    h+='<div class="fin"><h2>Os teus PPR</h2>'+L.map(d=>{
+    h+=seccao('an-ppr','Análise','Evolução, ganhos e perdas, proporção',graficos('ppr',L.flatMap(d=>d.ent.map(x=>x.dt)),junta(L,pprEm),{i:inv,v},L.map(d=>({n:esc(d.n),p:d.c.inv?d.c.g/d.c.inv*100:0})),'Os gráficos usam os valores que registas. Entre dois registos, a linha é aproximada: quanto mais vezes atualizares, mais fiéis ficam.'));
+    const velhos=L.filter(d=>dias(d.val.dt,hoje())>31).length;
+    h+=seccao('li-ppr','Os teus PPR',plural(L.length,'registo','registos')+(velhos?` · ${velhos} por atualizar`:''),L.map(d=>{
       const c=d.c,i=anual(d),velho=dias(d.val.dt,hoje())>31;
       return item(d.id,esc(d.n),`${d.tp==='fundo'?'Fundo':'Seguro'} · Valor de ${dia(d.val.dt)}${velho?' · Atualiza':''}`,eu(d.val.v),
         linha('Total entregue',eu(c.inv))+linha(c.g<0?'Perda':'Ganho',eu(Math.abs(c.g)))+(i===null?'':linha('Rentabilidade por ano',pc(i)))
@@ -385,9 +390,9 @@ function cartPpr(){
         +linha('Imposto fora das condições',pc(c.tx,1))+(c.dev?linha('Benefício a devolver fora das condições',eu(c.dev)):'')
         +'<h3>Entregas</h3>'+d.ent.map((x,k)=>({x,k})).sort((a,b)=>a.x.dt<b.x.dt?1:-1).map(({x,k})=>`<p><span>${dia(x.dt)}${x.ded?', no IRS':''}</span><b>${eu(x.v)}${d.ent.length>1?` <button class="x" type="button" data-a="tirar" data-i="${k}" data-id="${esc(d.id)}">Apagar</button>`:''}</b></p>`).join('')
         +(d.hist?.length>1?'<h3>Valores registados</h3>'+d.hist.map((x,k)=>({x,k})).reverse().map(({x,k})=>`<p><span>${dia(x.dt)}</span><b>${eu(x.v)} <button class="x" type="button" data-a="tirarv" data-i="${k}" data-id="${esc(d.id)}">Apagar</button></b></p>`).join(''):'')
-        +acts(d.id,[['va','Atualizar valor'],['en','Nova entrega']]))}).join('')+'</div>';
-    h+=`<div class="fin"><h2>IRS de ${ano}</h2><label for="nasc">Ano de nascimento</label><select id="nasc"><option value="">Escolher</option>${Array.from({length:83},(_,i)=>ano-18-i).map(y=>`<option${y===n?' selected':''}>${y}</option>`).join('')}</select>`
-      +linha(`Entregue em ${ano} com dedução`,eu(b.t))+(n?linha('Benefício previsto',eu(b.b))+linha('Falta entregar para o máximo',eu(falta)):'<p><span>Escolhe o ano para calcular o benefício e o que terias de devolver.</span></p>')+'</div>';
+        +acts(d.id,[['va','Atualizar valor'],['en','Nova entrega']]))}).join(''));
+    h+=seccao('irs',`IRS de ${ano}`,n?`Benefício previsto: ${eu(b.b)}`:'Falta escolheres o ano de nascimento',`<div class="fin"><label for="nasc">Ano de nascimento</label><select id="nasc"><option value="">Escolher</option>${Array.from({length:83},(_,i)=>ano-18-i).map(y=>`<option${y===n?' selected':''}>${y}</option>`).join('')}</select>`
+      +linha(`Entregue em ${ano} com dedução`,eu(b.t))+(n?linha('Benefício previsto',eu(b.b))+linha('Falta entregar para o máximo',eu(falta)):'<p><span>Escolhe o ano para calcular o benefício e o que terias de devolver.</span></p>')+'</div>');
     h+='<p class="note">Estimativa com as regras fiscais de 2026. O benefício pode ser menor, conforme o teu IRS e o teto das deduções. Pode haver comissões de resgate. Ainda não dá para registar levantamentos parciais.</p>'}
   e.innerHTML=h+onde();desenhar()}
 
@@ -478,7 +483,7 @@ $('form').onsubmit=async e=>{
   if(typeof x==='string')return erro(x);
   erro('');$('fok').disabled=true;
   const ok=await gravar(...x);
-  if(ok){if(f.id)abertos.add(f.id);S.f=null;page.scrollTop=0;draw()}
+  if(ok){abertos.add('sec-li-'+S.pag);if(f.id)abertos.add(f.id);S.f=null;page.scrollTop=0;draw()}
   else if($('fok')){$('fok').disabled=false;erro(falha)}};
 const accao=async e=>{
   const b=e.target.closest('[data-a]');if(!b)return;
@@ -492,7 +497,7 @@ const accao=async e=>{
   await gravar(id,x)};
 for(const p of['gafo','gppr']){
   $(p).onclick=accao;
-  $(p).addEventListener('toggle',e=>{const id=e.target.dataset.id;e.target.open?abertos.add(id):abertos.delete(id)},true)}
+  $(p).addEventListener('toggle',e=>{const id=e.target.dataset.id;e.target.open?abertos.add(id):abertos.delete(id);if(e.target.open&&id?.startsWith('sec-an-'))desenhar()},true)}
 $('gppr').onchange=e=>{if(e.target.id==='nasc')gravar('cfg',{k:'cfg',nasc:+e.target.value||null})};
 
 const draw=()=>{
